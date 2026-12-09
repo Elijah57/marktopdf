@@ -4,6 +4,8 @@
 
 Live site: [marktopdf.netlify.app](https://marktopdf.netlify.app/)
 
+[![MarkToPDF demo: paste Markdown, watch the PDF preview update, and download the file](assets/demo.gif)](https://marktopdf.netlify.app/)
+
 MarkToPDF is a free, single-page web app. Paste AI output, notes or a README, pick a typeface, and watch the real PDF update as you type. When it looks right, download it. There's no sign-up and no watermark, and nothing is uploaded.
 
 ## Features
@@ -52,6 +54,7 @@ Everything runs client-side. There's no server, so your text never leaves your d
 | `app.js` | Editor, live preview, settings and download logic |
 | `md2pdf.js` | Converts Markdown into a pdfmake document |
 | `netlify.toml` | Netlify publish settings |
+| `assets/demo.gif` | Demo recording used in this README |
 
 There's no build step and no `package.json`. Libraries and fonts load from public CDNs.
 
