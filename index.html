@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarkToPDF</title>
+<meta name="description" content="Paste Markdown, preview it live, and convert it to a clean PDF. Free, no sign-up, runs entirely in your browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e5484d'/><path d='M8 22V10h2.6l3.4 5 3.4-5H20v12h-2.6v-7.6L14 19l-3.4-4.6V22z' fill='white'/><path d='M22 16h3l-4 6-4-6h3v-6h2z' fill='white' opacity='.0'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,700;1,400&family=Roboto:ital,wght@0,400;0,700;1,400&family=Lato:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,700;1,400&family=Playfair+Display:wght@400;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --surface-2: #f4f4f3;
+    --text: #18181b;
+    --muted: #63636b;
+    --border: #e4e4e2;
+    --accent: #e5484d;
+    --accent-hover: #d13a3f;
+    --accent-soft: #fdecec;
+    --on-accent: #ffffff;
+    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 10px 30px rgba(0,0,0,.07);
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111113;
+      --surface: #19191c;
+      --surface-2: #222226;
+      --text: #ececef;
+      --muted: #a0a0a8;
+      --border: #2e2e33;
+      --accent: #f2555a;
+      --accent-hover: #ff6a6f;
+      --accent-soft: #3a1c1e;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+
+  /* ---------- Nav ---------- */
+  nav.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  nav.top .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; text-decoration: none; letter-spacing: -.01em; }
+  .logo-mark { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+  .nav-links { margin-left: auto; display: flex; gap: 22px; font-size: 14px; }
+  .nav-links a { text-decoration: none; color: var(--muted); }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta { background: var(--text); color: var(--bg) !important; padding: 8px 14px; border-radius: 8px; font-weight: 600; }
+
+  /* ---------- Hero ---------- */
+  .hero { text-align: center; padding: 56px 0 32px; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 4px 12px; border-radius: 999px; margin-bottom: 18px; }
+  .hero h1 { font-size: clamp(32px, 5vw, 54px); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 14px; font-weight: 800; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { color: var(--muted); font-size: 18px; max-width: 640px; margin: 0 auto; }
+  .steps { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin-top: 26px; font-size: 14px; color: var(--muted); }
+  .steps span b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); color: var(--text); font-size: 12px; margin-right: 8px; }
+
+  /* ---------- Tool ---------- */
+  .tool { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .toolbar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+  .toolbar .sep { width: 1px; height: 22px; background: var(--border); margin: 0 6px; }
+  .tb { font: inherit; font-size: 13px; font-weight: 600; min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text); cursor: pointer; }
+  .tb:hover { background: var(--surface); border-color: var(--border); }
+  .toolbar .right { margin-left: auto; display: flex; gap: 6px; }
+
+  .panes { display: grid; grid-template-columns: 1fr 1fr; height: 640px; }
+  .pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .pane + .pane { border-left: 1px solid var(--border); }
+  .pane-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .editor-wrap { position: relative; flex: 1; min-height: 0; }
+  #editor { width: 100%; height: 100%; resize: none; border: 0; outline: none; padding: 16px; background: var(--surface); color: var(--text); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13.5px; line-height: 1.65; tab-size: 2; }
+  .drop-hint { position: absolute; inset: 8px; display: none; place-items: center; border: 2px dashed var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); font-weight: 700; pointer-events: none; }
+  .dragging .drop-hint { display: grid; }
+  .preview-scroll { flex: 1; overflow: auto; background: var(--surface-2); padding: 24px 16px; }
+
+  .mobile-tabs { display: none; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  .mobile-tabs button { flex: 1; font: inherit; font-weight: 600; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; }
+  .mobile-tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  /* ---------- Options ---------- */
+  .options { display: grid; grid-template-columns: 2fr 1fr; gap: 0; border-top: 1px solid var(--border); }
+  .opt-block { padding: 18px 20px; min-width: 0; }
+  .opt-block + .opt-block { border-left: 1px solid var(--border); }
+  .opt-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; }
+  .fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+  .font-chip { font: inherit; text-align: left; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer; }
+  .font-chip .aa { display: block; font-size: 22px; line-height: 1.1; margin-bottom: 4px; }
+  .font-chip .nm { font-size: 12px; color: var(--muted); font-family: Inter, sans-serif; }
+  .font-chip:hover { border-color: var(--muted); }
+  .font-chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 14px; }
+  .field select, .field input[type="text"] { font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); min-width: 0; width: 150px; }
+  .field input[type="color"] { width: 40px; height: 30px; padding: 0 2px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; }
+  .colors { display: flex; gap: 14px; }
+  .colors label { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--muted); gap: 4px; }
+
+  .convert-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 16px 20px; border-top: 1px solid var(--border); background: var(--surface-2); }
+  .convert-bar p { margin: 0; color: var(--muted); font-size: 13px; }
+  .btn { font: inherit; font-weight: 600; font-size: 15px; padding: 12px 22px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+  .btn:hover { border-color: var(--muted); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn[disabled] { opacity: .6; cursor: progress; }
+  .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: none; }
+  .busy .spinner { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- PDF preview ---------- */
+  .preview-scroll { position: relative; }
+  #pages { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  #pages canvas { display: block; width: 100%; max-width: 640px; height: auto; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.14); border-radius: 2px; }
+  .status { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .status .dot { width: 7px; height: 7px; border-radius: 50%; background: #2fb36d; }
+  .status.busy .dot { background: #e5a50a; animation: pulse 1s ease-in-out infinite; }
+  .status.err .dot { background: var(--accent); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .empty { text-align: center; color: var(--muted); padding: 60px 20px; }
+  .convert-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ---------- Content sections ---------- */
+  section.info { padding: 72px 0 0; }
+  section.info h2 { font-size: 30px; letter-spacing: -.02em; margin: 0 0 8px; text-align: center; }
+  section.info > .wrap > p.lead { text-align: center; color: var(--muted); max-width: 620px; margin: 0 auto 32px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .card .ic { width: 36px; height: 36px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; margin-bottom: 14px; }
+  .faq { max-width: 760px; margin: 0 auto; }
+  .faq details { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0 18px; margin-bottom: 10px; }
+  .faq summary { cursor: pointer; padding: 16px 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  .faq summary::after { content: "+"; color: var(--muted); font-size: 20px; line-height: 1; }
+  .faq details[open] summary::after { content: "−"; }
+  .faq details p { margin: 0 0 16px; color: var(--muted); }
+
+  footer.site { margin-top: 80px; border-top: 1px solid var(--border); padding: 28px 0 40px; color: var(--muted); font-size: 13px; }
+  footer.site .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  footer.site a { color: var(--muted); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    .nav-links a:not(.nav-cta) { display: none; }
+    .panes { grid-template-columns: 1fr; height: 560px; }
+    .pane + .pane { border-left: 0; }
+    .mobile-tabs { display: flex; }
+    .panes[data-view="editor"] .preview-pane { display: none; }
+    .panes[data-view="preview"] .editor-pane { display: none; }
+    .options { grid-template-columns: 1fr; }
+    .opt-block + .opt-block { border-left: 0; border-top: 1px solid var(--border); }
+    .cards { grid-template-columns: 1fr; }
+    .hero { padding-top: 36px; }
+    .hero p { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <a class="logo" href="#"><span class="logo-mark">MD</span>MarkToPDF</a>
+    <div class="nav-links">
+      <a href="#why">Features</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-cta" href="#converter">Convert now</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <span class="eyebrow">Free · No sign-up · 100% in your browser</span>
+  <h1>Turn Markdown into a<br><em>polished PDF</em> in seconds</h1>
+  <p>Paste AI output, notes or a README. Pick a typeface, watch the real PDF update as you type, and download a crisp, print-ready file.</p>
+  <div class="steps">
+    <span><b>1</b>Paste your Markdown</span>
+    <span><b>2</b>Choose a typeface &amp; page</span>
+    <span><b>3</b>Convert &amp; download</span>
+  </div>
+</header>
+
+<main class="wrap" id="converter">
+  <div class="tool">
+    <div class="toolbar" role="toolbar" aria-label="Formatting">
+      <button class="tb" data-md="h1" title="Heading 1">H1</button>
+      <button class="tb" data-md="h2" title="Heading 2">H2</button>
+      <button class="tb" data-md="h3" title="Heading 3">H3</button>
+      <span class="sep"></span>
+      <button class="tb" data-md="bold" title="Bold"><b>B</b></button>
+      <button class="tb" data-md="italic" title="Italic"><i>I</i></button>
+      <button class="tb" data-md="strike" title="Strikethrough"><s>S</s></button>
+      <button class="tb" data-md="code" title="Inline code">&lt;/&gt;</button>
+      <button class="tb" data-md="link" title="Link">Link</button>
+      <span class="sep"></span>
+      <button class="tb" data-md="ul" title="Bullet list">• List</button>
+      <button class="tb" data-md="ol" title="Numbered list">1. List</button>
+      <button class="tb" data-md="quote" title="Quote">❝</button>
+      <button class="tb" data-md="table" title="Insert table">Table</button>
+      <button class="tb" data-md="pagebreak" title="Insert page break">Page break</button>
+      <div class="right">
+        <button class="tb" id="open-btn" title="Open a .md file">Open file</button>
+        <button class="tb" id="clear-btn" title="Clear the editor">Clear</button>
+        <button class="tb" id="sample-btn" title="Load the sample document">Sample</button>
+      </div>
+      <input id="file-input" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
+    </div>
+
+    <div class="mobile-tabs" role="tablist">
+      <button type="button" role="tab" data-view="editor" aria-selected="true">Markdown</button>
+      <button type="button" role="tab" data-view="preview" aria-selected="false">PDF preview</button>
+    </div>
+
+    <div class="panes" id="panes" data-view="editor">
+      <div class="pane editor-pane" id="editor-pane">
+        <div class="pane-head"><span>Paste your Markdown</span><span id="stats"></span></div>
+        <div class="editor-wrap">
+          <textarea id="editor" spellcheck="false" aria-label="Markdown input" placeholder="Paste or type Markdown here, or drop a .md file…"></textarea>
+          <div class="drop-hint">Drop your .md file</div>
+        </div>
+      </div>
+      <div class="pane preview-pane">
+        <div class="pane-head"><span>PDF preview</span><span class="status" id="status"><span class="dot"></span><span id="status-text">Ready</span></span></div>
+        <div class="preview-scroll">
+          <div id="pages"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="options">
+      <div class="opt-block">
+        <p class="opt-title">Typeface</p>
+        <div class="fonts" id="fonts"></div>
+      </div>
+      <div class="opt-block">
+        <p class="opt-title">Page</p>
+        <div class="field"><span>Size</span>
+          <select id="page-size">
+            <option value="a4">A4</option>
+            <option value="letter">Letter</option>
+            <option value="legal">Legal</option>
+          </select>
+        </div>
+        <div class="field"><span>Margins</span>
+          <select id="margin">
+            <option value="12">Narrow</option>
+            <option value="18" selected>Normal</option>
+            <option value="25">Wide</option>
+          </select>
+        </div>
+        <div class="field"><span>Text size</span>
+          <select id="text-size">
+            <option value="10">Small</option>
+            <option value="11" selected>Normal</option>
+            <option value="12.5">Large</option>
+          </select>
+        </div>
+        <div class="field"><span>Colours</span>
+          <div class="colors">
+            <label><input type="color" id="c-text" value="#1f2328">Text</label>
+            <label><input type="color" id="c-heading" value="#111111">Headings</label>
+            <label><input type="color" id="c-link" value="#e5484d">Links</label>
+          </div>
+        </div>
+        <div class="field"><span>File name</span><input id="filename" type="text" value="document" aria-label="PDF file name"></div>
+      </div>
+    </div>
+
+    <div class="convert-bar">
+      <p id="pdf-meta">The preview on the right is the real PDF, so what you see is what you download.</p>
+      <div class="convert-actions">
+        <button class="btn" id="open-pdf" type="button">Open in new tab</button>
+        <button class="btn btn-primary" id="download-pdf" type="button"><span class="spinner"></span><span class="label">Download PDF</span></button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<section class="info" id="why">
+  <div class="wrap">
+    <h2>Why convert Markdown to PDF?</h2>
+    <p class="lead">Markdown is great to write and PDF is easy to share. This tool gets you from one to the other.</p>
+    <div class="cards">
+      <div class="card">
+        <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
+        <h3>Write once, share anywhere</h3>
+        <p>Keep your notes, docs and AI answers in plain text, then send a PDF that opens on any device.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div>
+        <h3>Tables, code &amp; tasks</h3>
+        <p>GitHub-flavoured Markdown with tables, task lists, strikethrough and syntax-highlighted code blocks.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+        <h3>Private by design</h3>
+        <p>No uploads and no account. The conversion runs on your device, so your text stays with you.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="info" id="faq">
+  <div class="wrap">
+    <h2>Frequently asked questions</h2>
+    <p class="lead">Short answers to common questions.</p>
+    <div class="faq">
+      <details><summary>Is it free?</summary><p>Yes. There's no watermark, no sign-up and no limit on how many files you convert.</p></details>
+      <details><summary>Is my Markdown uploaded anywhere?</summary><p>No. Rendering and PDF creation happen in your browser. Your draft is saved only in this browser's local storage so it survives a refresh.</p></details>
+      <details><summary>How do I start a new page?</summary><p>Put <code>---pagebreak---</code> on a line of its own, or click “Page break” in the toolbar.</p></details>
+      <details><summary>Can I convert a .md file?</summary><p>Yes. Click “Open file” or drag the file onto the editor.</p></details>
+      <details><summary>Can I select or copy the text in the PDF?</summary><p>Yes. The PDF is built with real text and embedded fonts, so it stays sharp at any zoom, and links stay clickable.</p></details>
+      <details><summary>Which Markdown features are supported?</summary><p>Headings, emphasis, lists, task lists, links, images (by URL, PNG or JPEG from sites that allow it), blockquotes, tables, horizontal rules and fenced code blocks with syntax highlighting.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <span><b>MarkToPDF</b>: free Markdown to PDF conversion in your browser.</span>
+    <span><a href="#converter">Converter</a> · <a href="#faq">FAQ</a></span>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="md2pdf.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
